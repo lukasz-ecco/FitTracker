@@ -19,8 +19,8 @@ class TrainingPlanRecommendationTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->workoutRepo = $this->createMock(WorkoutRepository::class);
-        $this->planRepo = $this->createMock(TrainingPlanRepository::class);
+        $this->workoutRepo = $this->createStub(WorkoutRepository::class);
+        $this->planRepo = $this->createStub(TrainingPlanRepository::class);
 
         $this->service = new TrainingPlanRecommendationService(
             $this->planRepo,

@@ -23,17 +23,17 @@ class MeasurementServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->validator = $this->createMock(ValidatorInterface::class);
+        $this->em = $this->createStub(EntityManagerInterface::class);
+        $this->validator = $this->createStub(ValidatorInterface::class);
         $this->service = new MeasurementService($this->em, $this->validator);
     }
 
     public function testUpdateMeasurementThrowsAccessDenied(): void
     {
-        $user1 = $this->createMock(User::class);
+        $user1 = $this->createStub(User::class);
         $user1->method('getId')->willReturn(1);
         
-        $user2 = $this->createMock(User::class);
+        $user2 = $this->createStub(User::class);
         $user2->method('getId')->willReturn(2);
 
         $measurement = new Meseurments();
@@ -45,7 +45,7 @@ class MeasurementServiceTest extends TestCase
 
     public function testUpdateMeasurementThrowsInvalidArgumentIfOlderThan7Days(): void
     {
-        $user = $this->createMock(User::class);
+        $user = $this->createStub(User::class);
         $user->method('getId')->willReturn(1);
 
         $measurement = new Meseurments();
@@ -62,7 +62,7 @@ class MeasurementServiceTest extends TestCase
 
     public function testUpdateMeasurementSucceeds(): void
     {
-        $user = $this->createMock(User::class);
+        $user = $this->createStub(User::class);
         $user->method('getId')->willReturn(1);
 
         $measurement = new Meseurments();

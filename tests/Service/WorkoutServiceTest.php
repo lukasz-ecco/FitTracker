@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Entity\Workout;
 use App\Entity\WorkoutExercise;
 use App\Entity\WorkoutExerciseSet;
+use App\Service\TrainingPlan\Progression\TrainingPlanProgressionService;
 use App\Service\WorkoutService;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -16,16 +17,19 @@ class WorkoutServiceTest extends TestCase
 {
     private $em;
     private $validator;
+    private $progressionService;
     private $service;
 
     protected function setUp(): void
     {
-        $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->validator = $this->createMock(ValidatorInterface::class);
-        
+        $this->em = $this->createStub(EntityManagerInterface::class);
+        $this->validator = $this->createStub(ValidatorInterface::class);
+        $this->progressionService = $this->createStub(TrainingPlanProgressionService::class);
+
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());
-        
-        $this->service = new WorkoutService($this->em, $this->validator);
+        $this->progressionService->method('processWorkoutCompletion')->willReturn(['applied' => [], 'suggested' => []]);
+
+        $this->service = new WorkoutService($this->em, $this->validator, $this->progressionService);
     }
 
     public function testUpdateWorkoutStatusAndMetrics(): void

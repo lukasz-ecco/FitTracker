@@ -23,8 +23,8 @@ class TrainingPlanSessionLauncherTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->planDayRepo = $this->createMock(TrainingPlanDayRepository::class);
+        $this->em = $this->createStub(EntityManagerInterface::class);
+        $this->planDayRepo = $this->createStub(TrainingPlanDayRepository::class);
 
         $this->launcher = new TrainingPlanSessionLauncher(
             $this->em,

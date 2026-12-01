@@ -8,6 +8,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 class UserProfileControllerTest extends ApiTestCase
 {
+    protected static ?bool $alwaysBootKernel = true;
+
     private EntityManagerInterface $em;
 
     protected function setUp(): void

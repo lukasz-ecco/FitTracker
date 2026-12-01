@@ -26,7 +26,7 @@ class ApiExceptionSubscriberTest extends TestCase
         $request = Request::create('/web/dashboard');
         $exception = new \Exception('Some error');
         $event = new ExceptionEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             $exception
@@ -53,7 +53,7 @@ class ApiExceptionSubscriberTest extends TestCase
         
         $exception = new ValidationException($violations);
         $event = new ExceptionEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             $exception
@@ -75,7 +75,7 @@ class ApiExceptionSubscriberTest extends TestCase
         $request = Request::create('/api/measurements/123');
         $exception = new NotFoundHttpException('Nie znaleziono pomiaru');
         $event = new ExceptionEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             $exception
@@ -97,7 +97,7 @@ class ApiExceptionSubscriberTest extends TestCase
         $request = Request::create('/api/measurements/123');
         $exception = new AccessDeniedException('Brak dostępu');
         $event = new ExceptionEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             $exception

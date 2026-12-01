@@ -247,7 +247,7 @@ class TrainingPlanService
                         $set->setReps($ts->getReps());
                         $set->setWeight($ts->getWeight());
                         $set->setTempo($ts->getTempo());
-                        $set->setIsDropSet($ts->isDropSet());
+                        $set->setIsDropSet(false);
 
                         $dayExercise->addSet($set);
                     }
@@ -365,7 +365,7 @@ class TrainingPlanService
                     $set->setReps($ts->getReps());
                     $set->setWeight($ts->getWeight());
                     $set->setTempo($ts->getTempo());
-                    $set->setIsDropSet($ts->isDropSet());
+                    $set->setIsDropSet(false);
 
                     $dayExercise->addSet($set);
                 }

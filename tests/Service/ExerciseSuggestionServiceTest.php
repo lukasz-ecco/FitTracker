@@ -15,11 +15,11 @@ class ExerciseSuggestionServiceTest extends TestCase
     {
         $exercisesRepo = $this->createMock(ExercisesRepository::class);
 
-        $ex1 = $this->createMock(Exercises::class);
+        $ex1 = $this->createStub(Exercises::class);
         $ex1->method('getId')->willReturn(1);
         $ex1->method('getName')->willReturn('Pompki');
 
-        $ex2 = $this->createMock(Exercises::class);
+        $ex2 = $this->createStub(Exercises::class);
         $ex2->method('getId')->willReturn(2);
         $ex2->method('getName')->willReturn('Przysiady');
 

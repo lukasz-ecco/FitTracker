@@ -22,11 +22,16 @@ class DashboardServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->recommendationService = $this->createMock(TrainingPlanRecommendationService::class);
-        $this->workoutRepository = $this->createMock(WorkoutRepository::class);
-        $this->weightLogRepository = $this->createMock(WeightLogRepository::class);
-        $this->em = $this->createMock(EntityManagerInterface::class);
+        $this->recommendationService = $this->createStub(TrainingPlanRecommendationService::class);
+        $this->workoutRepository = $this->createStub(WorkoutRepository::class);
+        $this->weightLogRepository = $this->createStub(WeightLogRepository::class);
+        $this->em = $this->createStub(EntityManagerInterface::class);
 
+        $this->rebuildService();
+    }
+
+    private function rebuildService(): void
+    {
         $this->service = new DashboardService(
             $this->recommendationService,
             $this->workoutRepository,
@@ -37,6 +42,11 @@ class DashboardServiceTest extends TestCase
 
     public function testGetDashboardSummaryCalculatesBmiAndAggregatesCompletedWorkouts(): void
     {
+        $this->recommendationService = $this->createMock(TrainingPlanRecommendationService::class);
+        $this->workoutRepository = $this->createMock(WorkoutRepository::class);
+        $this->weightLogRepository = $this->createMock(WeightLogRepository::class);
+        $this->rebuildService();
+
         $user = new User();
         $user->setHeight(180);
         $user->setWeight(80);
@@ -101,6 +111,10 @@ class DashboardServiceTest extends TestCase
 
     public function testRecordWeightPersistsLogAndUpdatesUserProfile(): void
     {
+        $this->weightLogRepository = $this->createMock(WeightLogRepository::class);
+        $this->em = $this->createMock(EntityManagerInterface::class);
+        $this->rebuildService();
+
         $user = new User();
         $user->setWeight(75);
 
@@ -120,6 +134,10 @@ class DashboardServiceTest extends TestCase
 
     public function testRecordWeightUpdatesExistingLogForSameDay(): void
     {
+        $this->weightLogRepository = $this->createMock(WeightLogRepository::class);
+        $this->em = $this->createMock(EntityManagerInterface::class);
+        $this->rebuildService();
+
         $user = new User();
         $user->setWeight(75);
 
@@ -146,6 +164,9 @@ class DashboardServiceTest extends TestCase
 
     public function testUpdateWeightLogDirectly(): void
     {
+        $this->weightLogRepository = $this->createMock(WeightLogRepository::class);
+        $this->em = $this->createMock(EntityManagerInterface::class);
+        $this->rebuildService();
         $user = new User();
         $reflection = new \ReflectionClass(User::class);
         $prop = $reflection->getProperty('id');

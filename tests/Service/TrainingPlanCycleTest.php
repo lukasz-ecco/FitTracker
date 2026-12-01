@@ -31,14 +31,14 @@ class TrainingPlanCycleTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->validator = $this->createMock(ValidatorInterface::class);
-        $this->connectionRepo = $this->createMock(TrainerTraineeConnectionRepository::class);
-        $this->userRepo = $this->createMock(UserRepository::class);
-        $this->workoutRepo = $this->createMock(WorkoutRepository::class);
-        $this->planRepo = $this->createMock(TrainingPlanRepository::class);
-        $this->planDayRepo = $this->createMock(TrainingPlanDayRepository::class);
-        $this->templateRepo = $this->createMock(WorkoutTemplateRepository::class);
+        $this->em = $this->createStub(EntityManagerInterface::class);
+        $this->validator = $this->createStub(ValidatorInterface::class);
+        $this->connectionRepo = $this->createStub(TrainerTraineeConnectionRepository::class);
+        $this->userRepo = $this->createStub(UserRepository::class);
+        $this->workoutRepo = $this->createStub(WorkoutRepository::class);
+        $this->planRepo = $this->createStub(TrainingPlanRepository::class);
+        $this->planDayRepo = $this->createStub(TrainingPlanDayRepository::class);
+        $this->templateRepo = $this->createStub(WorkoutTemplateRepository::class);
 
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());
 
