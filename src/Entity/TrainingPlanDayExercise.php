@@ -44,6 +44,10 @@ class TrainingPlanDayExercise
     #[Groups(['plan:read:full'])]
     private Collection $sets;
 
+    #[ORM\OneToOne(targetEntity: TrainingPlanProgression::class, mappedBy: 'planDayExercise', cascade: ['persist', 'remove'])]
+    #[Groups(['plan:read:full'])]
+    private ?TrainingPlanProgression $progression = null;
+
     public function __construct()
     {
         $this->sets = new ArrayCollection();
@@ -121,6 +125,20 @@ class TrainingPlanDayExercise
             if ($set->getPlanDayExercise() === $this) {
                 $set->setPlanDayExercise(null);
             }
+        }
+        return $this;
+    }
+
+    public function getProgression(): ?TrainingPlanProgression
+    {
+        return $this->progression;
+    }
+
+    public function setProgression(?TrainingPlanProgression $progression): static
+    {
+        $this->progression = $progression;
+        if ($progression !== null && $progression->getPlanDayExercise() !== $this) {
+            $progression->setPlanDayExercise($this);
         }
         return $this;
     }

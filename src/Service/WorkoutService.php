@@ -8,6 +8,7 @@ use App\Entity\WorkoutExerciseSet;
 use App\Entity\Exercises;
 use App\Entity\User;
 use App\Exception\ValidationException;
+use App\Service\TrainingPlan\Progression\TrainingPlanProgressionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -17,7 +18,8 @@ class WorkoutService
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private ValidatorInterface $validator
+        private ValidatorInterface $validator,
+        private TrainingPlanProgressionService $progressionService
     ) {}
 
     public function createWorkout(User $user, array $data): Workout
@@ -151,6 +153,8 @@ class WorkoutService
             throw new \InvalidArgumentException('Nie można modyfikować zakończonego treningu.');
         }
 
+        $wasNotCompleted = $workout->getStatus() !== 'COMPLETED';
+
         if (isset($data['name'])) {
             $workout->setName($data['name']);
         }
@@ -181,6 +185,10 @@ class WorkoutService
         }
 
         $this->em->flush();
+
+        if ($wasNotCompleted && $workout->getStatus() === 'COMPLETED') {
+            $this->progressionService->processWorkoutCompletion($workout);
+        }
 
         return $workout;
     }

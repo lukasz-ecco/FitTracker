@@ -251,6 +251,63 @@ class ExercisesRepositoryTest extends KernelTestCase
         $this->assertSame('Paginacja Ćwiczenie 25', $page2[4]->getName());
     }
 
+    public function testSearchExercisesTokenizedWithPolishInflection(): void
+    {
+        $this->entityManager->createQuery('DELETE FROM App\Entity\WorkoutExerciseSet')->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\WorkoutExercise')->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\Workout')->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\ExerciseMuscle')->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\Exercises')->execute();
+
+        $ex1 = (new Exercises())
+            ->setName('Wyciskanie sztangi na ławce poziomej')
+            ->setDifficulty(2)
+            ->setType('Wielostawowe');
+        $this->entityManager->persist($ex1);
+
+        $ex2 = (new Exercises())
+            ->setName('Wyciskanie hantli na ławce skośnej w górę')
+            ->setDifficulty(2)
+            ->setType('Wielostawowe');
+        $this->entityManager->persist($ex2);
+
+        $ex3 = (new Exercises())
+            ->setName('Rozpiętki z hantlami na ławce płaskiej')
+            ->setDifficulty(3)
+            ->setType('Izolowane');
+        $this->entityManager->persist($ex3);
+
+        $this->entityManager->flush();
+
+        $repository = $this->entityManager->getRepository(Exercises::class);
+
+        // 1. Fraza z wyrazami rozdzielonymi ("sztangi" pomiędzy "wyciskanie" a "ławce")
+        // Użytkownik wpisuje: "wyciskanie na ławce" -> powinno odnaleźć oba wyciskania na ławce
+        $results1 = $repository->searchExercises('wyciskanie na ławce', 1, 20);
+        $this->assertCount(2, $results1);
+
+        // 2. Fraza z odmienionymi końcówkami fleksyjnymi:
+        // Użytkownik wpisuje: "hantlami na ławka" -> znajduje ćwiczenia z "hantli"/"hantlami" i "ławce"
+        $results2 = $repository->searchExercises('hantlami na ławka', 1, 20);
+        $this->assertCount(2, $results2);
+        $names2 = array_map(fn($e) => $e->getName(), $results2);
+        $this->assertContains('Wyciskanie hantli na ławce skośnej w górę', $names2);
+        $this->assertContains('Rozpiętki z hantlami na ławce płaskiej', $names2);
+
+        // 3. Fraza niepasująca
+        $results3 = $repository->searchExercises('przysiad ze sztangą', 1, 20);
+        $this->assertCount(0, $results3);
+
+        // 4. Fraza bez polskich znaków (np. "lawce" zamiast "ławce"):
+        $results4 = $repository->searchExercises('wyciskanie na lawce', 1, 20);
+        $this->assertCount(2, $results4);
+
+        // 5. Fraza bez polskich znaków (np. "skosnej w gore" zamiast "skośnej w górę"):
+        $results5 = $repository->searchExercises('skosnej w gore', 1, 20);
+        $this->assertCount(1, $results5);
+        $this->assertSame('Wyciskanie hantli na ławce skośnej w górę', $results5[0]->getName());
+    }
+
     protected function tearDown(): void
     {
         parent::tearDown();

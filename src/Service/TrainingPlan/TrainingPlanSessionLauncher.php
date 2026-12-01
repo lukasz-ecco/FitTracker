@@ -9,6 +9,7 @@ use App\Entity\Workout;
 use App\Entity\WorkoutExercise;
 use App\Entity\WorkoutExerciseSet;
 use App\Repository\TrainingPlanDayRepository;
+use App\Service\TrainingPlan\Progression\TrainingPlanProgressionService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
@@ -17,7 +18,8 @@ class TrainingPlanSessionLauncher
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private TrainingPlanDayRepository $planDayRepository
+        private TrainingPlanDayRepository $planDayRepository,
+        private TrainingPlanProgressionService $progressionService
     ) {}
 
     public function startWorkoutFromPlan(User $user, int $planDayId): Workout

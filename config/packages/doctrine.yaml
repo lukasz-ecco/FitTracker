@@ -26,6 +26,9 @@ doctrine:
                 alias: App
         controller_resolver:
             auto_mapping: false
+        dql:
+            string_functions:
+                UNACCENT_PL: App\Doctrine\DQL\UnaccentPlFunction
 
 when@test:
     doctrine:

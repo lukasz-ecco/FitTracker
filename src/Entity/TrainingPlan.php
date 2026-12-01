@@ -64,11 +64,18 @@ class TrainingPlan
     #[ORM\OrderBy(['date' => 'DESC', 'id' => 'DESC'])]
     private Collection $executedWorkouts;
 
+    /**
+     * @var Collection<int, TrainingPlanProgression>
+     */
+    #[ORM\OneToMany(targetEntity: TrainingPlanProgression::class, mappedBy: 'trainingPlan', cascade: ['remove'])]
+    private Collection $progressions;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->days = new ArrayCollection();
         $this->executedWorkouts = new ArrayCollection();
+        $this->progressions = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -188,5 +195,13 @@ class TrainingPlan
     public function getExecutedWorkouts(): Collection
     {
         return $this->executedWorkouts;
+    }
+
+    /**
+     * @return Collection<int, TrainingPlanProgression>
+     */
+    public function getProgressions(): Collection
+    {
+        return $this->progressions;
     }
 }

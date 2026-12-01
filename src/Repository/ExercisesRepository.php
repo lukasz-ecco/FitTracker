@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Exercises;
+use App\Service\Search\PolishStemmer;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use App\Entity\GoalType;
@@ -12,9 +13,12 @@ use App\Entity\GoalType;
  */
 class ExercisesRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
+    private PolishStemmer $stemmer;
+
+    public function __construct(ManagerRegistry $registry, ?PolishStemmer $stemmer = null)
     {
         parent::__construct($registry, Exercises::class);
+        $this->stemmer = $stemmer ?? new PolishStemmer();
     }
 
     /**
@@ -105,8 +109,9 @@ class ExercisesRepository extends ServiceEntityRepository
 
     /**
      * Wyszukuje ćwiczenia w całej bazie danych:
-     * - z opcjonalnym filtrowaniem po fragmencie nazwy (case-insensitive),
-     * - posortowane w 1. kolejności malejąco po popularności (liczba użyć w WorkoutExercise),
+     * - z inteligentną tokenizacją i stemmingiem języka polskiego (obsługa odmiany słów),
+     * - z priorytetem dokładnego dopasowania całej frazy (exact match boost),
+     * - posortowane w 1. kolejności po trafności i popularności (liczba użyć w WorkoutExercise),
      * - w 2. kolejności alfabetycznie po nazwie rosnąco,
      * - z paginacją (offset, limit).
      *
@@ -122,17 +127,40 @@ class ExercisesRepository extends ServiceEntityRepository
 
         $qb = $this->createQueryBuilder('e')
             ->leftJoin(\App\Entity\WorkoutExercise::class, 'we', \Doctrine\ORM\Query\Expr\Join::WITH, 'we.exercise = e')
-            ->groupBy('e.id');
+            ->groupBy('e.id')
+            ->addSelect('COUNT(we.id) AS HIDDEN popularity');
 
         if ($search !== null && trim($search) !== '') {
-            $qb->andWhere('LOWER(e.name) LIKE :search')
-               ->setParameter('search', '%' . mb_strtolower(trim($search)) . '%');
+            $normalizedSearch = PolishStemmer::removePolishDiacritics(mb_strtolower(trim($search)));
+            $tokenGroups = $this->stemmer->stemPhrase($normalizedSearch);
+
+            if (!empty($tokenGroups)) {
+                foreach ($tokenGroups as $idx => $variants) {
+                    $orConditions = [];
+                    foreach ($variants as $vIdx => $variant) {
+                        $param = "stem_{$idx}_{$vIdx}";
+                        $orConditions[] = "e.normalizedName LIKE :{$param}";
+                        $qb->setParameter($param, '%' . $variant . '%');
+                    }
+                    $qb->andWhere('(' . implode(' OR ', $orConditions) . ')');
+                }
+            } else {
+                $qb->andWhere('e.normalizedName LIKE :search')
+                   ->setParameter('search', '%' . $normalizedSearch . '%');
+            }
+
+            // Exact match boost: jeśli ćwiczenie zawiera dokładnie całą wpisaną frazę, pojawia się wyżej
+            $qb->addSelect("CASE WHEN e.normalizedName LIKE :exactQuery THEN 1 ELSE 0 END AS HIDDEN is_exact")
+               ->setParameter('exactQuery', '%' . $normalizedSearch . '%')
+               ->orderBy('is_exact', 'DESC')
+               ->addOrderBy('popularity', 'DESC')
+               ->addOrderBy('e.name', 'ASC');
+        } else {
+            $qb->orderBy('popularity', 'DESC')
+               ->addOrderBy('e.name', 'ASC');
         }
 
-        return $qb->addSelect('COUNT(we.id) AS HIDDEN popularity')
-            ->orderBy('popularity', 'DESC')
-            ->addOrderBy('e.name', 'ASC')
-            ->setFirstResult(($page - 1) * $limit)
+        return $qb->setFirstResult(($page - 1) * $limit)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

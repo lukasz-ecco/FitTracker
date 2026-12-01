@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: ExercisesRepository::class)]
+#[ORM\HasLifecycleCallbacks]
 class Exercises
 {
     #[ORM\Id]
@@ -25,6 +26,9 @@ class Exercises
     #[ORM\Column(length: 150)]
     #[Groups(['exercise:read', 'workout:read:full'])]
     private ?string $name = null;
+
+    #[ORM\Column(length: 150, nullable: true)]
+    private ?string $normalizedName = null;
 
     #[ORM\Column]
     #[Groups(['exercise:read', 'workout:read:full'])]
@@ -68,6 +72,15 @@ class Exercises
         return $this->id;
     }
 
+    #[ORM\PrePersist]
+    #[ORM\PreUpdate]
+    public function updateNormalizedName(): void
+    {
+        if ($this->name !== null) {
+            $this->normalizedName = \App\Service\Search\PolishStemmer::removePolishDiacritics(mb_strtolower($this->name));
+        }
+    }
+
     public function getName(): ?string
     {
         return $this->name;
@@ -76,6 +89,19 @@ class Exercises
     public function setName(string $name): static
     {
         $this->name = $name;
+        $this->normalizedName = \App\Service\Search\PolishStemmer::removePolishDiacritics(mb_strtolower($name));
+
+        return $this;
+    }
+
+    public function getNormalizedName(): ?string
+    {
+        return $this->normalizedName;
+    }
+
+    public function setNormalizedName(?string $normalizedName): static
+    {
+        $this->normalizedName = $normalizedName;
 
         return $this;
     }
