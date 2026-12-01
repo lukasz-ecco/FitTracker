@@ -401,3 +401,10 @@ Przy każdym `push` oraz `pull_request` do gałęzi `main` i `develop` GitHub Ac
 4. Tworzy bazę testową (`doctrine:database:create --env=test --if-not-exists` + `doctrine:schema:create --env=test`),
 5. Buduje zasoby stylów Tailwind CSS v4 (`php bin/console tailwind:build`),
 6. Uruchamia pełną suitę testów jednostkowych i funkcjonalnych (`vendor/bin/phpunit`).
+
+### Pipeline Mobile CI (`fittracker-mobile/.github/workflows/ci.yml`)
+Przy każdym `push` oraz `pull_request` do gałęzi `main` i `develop` w repozytorium mobilnym GitHub Actions automatycznie:
+1. Konfiguruje `Node.js 20` z pamięcią podręczną `npm`,
+2. Instaluje deterministyczne zależności z `package-lock.json` (`npm ci`),
+3. Generuje definicje typów Expo i Expo Routera (`npx expo customize tsconfig.json`),
+4. Przeprowadza pełną statyczną kontrolę typów TypeScript (`npx tsc --noEmit`).
