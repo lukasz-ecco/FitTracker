@@ -109,7 +109,7 @@ W celu odseparowania schematów wielokrotnego użytku od historii odbytych treni
   - `cycleDays`: Długość cyklu treningowego w dniach (domyślnie 7, w pełni konfigurowalna przez użytkownika: np. 3, 4, 5, 7, 14 dni).
 - **Struktura dni cyklu (z użyciem dedykowanej encji TrainingPlanDay - Wzorzec Blueprint vs Execution Log):**
   - W celu eliminacji antywzorca mieszania założeń planu z historią treningów wprowadzono dedykowany model dni planu:
-    - **`TrainingPlanDay`:** Reprezentuje pozycję/dzień w cyklu (`dayNumber`), powiązany relacją `OneToMany` z `TrainingPlan` (`days`, aliased w API jako `workouts` dla kompatybilności wstecznej).
+    - **`TrainingPlanDay`:** Reprezentuje pozycję/dzień w cyklu (`dayNumber`), powiązany relacją `OneToMany` z `TrainingPlan` (`days`).
     - **`TrainingPlanDayExercise` & `TrainingPlanDayExerciseSet`:** Dedykowane encje ćwiczeń i serii przypisanych do dnia planu.
     - **Czysta historia w `Workout`:** Tabela `workout` zawiera wyłącznie rzeczywiste sesje treningowe użytkownika (`COMPLETED`, `IN_PROGRESS`, `DRAFT`). Sesje wykonane w ramach cyklu posiadają referencję `trainingPlan` oraz opcjonalnie `planDay`, ale **nie zaśmiecają już kolekcji dni planu** ani ogólnej listy historii sesji szablonami ze statusem `PLANNED`.
   - **Wiele aktywności w jednym dniu:** System umożliwia zaplanowanie kilku treningów lub kilku aktywności w ramach tego samego dnia cyklu (`dayNumber`), np. rano trening siłowy, a po południu spacer lub rower.
@@ -129,10 +129,10 @@ W celu odseparowania schematów wielokrotnego użytku od historii odbytych treni
   - `POST /api/training-plans` – tworzenie nowego cyklu (z obsługą `cycleDays` oraz walidacją pokrycia wszystkich dni cyklu),
   - `PATCH /api/training-plans/{id}` – edycja nazwy, opisu, długości cyklu (`cycleDays`) i statusu,
   - `POST /api/training-plans/{id}/activate` – aktywacja cyklu,
-  - `POST /api/training-plans/{id}/workouts` (oraz `/{id}/days`) – dodanie pozycji (treningu, lekkiej aktywności lub rest day) do cyklu jako `TrainingPlanDay`,
-  - `POST /api/training-plans/workouts/{dayId}/start` (oraz `/days/{dayId}/start`) – atomowe uruchomienie treningu z planu (tworzy nową sesję `Workout` ze statusem `IN_PROGRESS` z referencją `planDay`, klonując ćwiczenia i serie bez modyfikacji definicji planu),
-  - `PATCH /api/training-plans/workouts/{dayId}` (oraz `/days/{dayId}`) – edycja pozycji w cyklu (w tym `activityType`, `plannedDurationMinutes`, `plannedDistanceKm`),
-  - `DELETE /api/training-plans/workouts/{dayId}` (oraz `/days/{dayId}`) – usunięcie pozycji z cyklu,
+  - `POST /api/training-plans/{id}/days` – dodanie pozycji (treningu, lekkiej aktywności lub rest day) do cyklu jako `TrainingPlanDay`,
+  - `POST /api/training-plans/days/{dayId}/start` – atomowe uruchomienie treningu z planu (tworzy nową sesję `Workout` ze statusem `IN_PROGRESS` z referencją `planDay`, klonując ćwiczenia i serie bez modyfikacji definicji planu),
+  - `PATCH /api/training-plans/days/{dayId}` – edycja pozycji w cyklu (w tym `activityType`, `plannedDurationMinutes`, `plannedDistanceKm`),
+  - `DELETE /api/training-plans/days/{dayId}` – usunięcie pozycji z cyklu,
   - `DELETE /api/training-plans/{id}` – usunięcie planu (powiązane treningi historyczne zachowują historię, a ich powiązanie z planem jest zerowane).
 - **Rekomendacja i Rozpoczynanie Treningu z Planu:**
   - Przy rozpoczęciu nowego treningu (ekran `/workouts/new.tsx`) system prezentuje na samej górze dedykowaną kartę z rekomendowaną jednostką z aktywnego planu:
@@ -386,3 +386,18 @@ Zgodnie z zasadą DRY i profesjonalnym wzorcem Design Systemu, wyeliminowano pow
 
 ### Komendy CLI (Tłumaczenie i Zarządzanie Danymi)
 - **`php bin/console app:translate-exercises`**: Tłumaczy nazwy oraz opisy ćwiczeń na język polski za pomocą DeepL API.
+
+## 7. CI/CD i Wielo-repozytoryjna Architektura
+
+Projekt podzielony jest na niezależne repozytoria (Polyrepo):
+- **`FitTracker`** – backend API (Symfony 7.4, API Platform, PostgreSQL 16, PHPUnit),
+- **`fittracker-mobile`** – aplikacja mobilna (React Native / Expo).
+
+### Pipeline Backend CI (`.github/workflows/ci.yml`)
+Przy każdym `push` oraz `pull_request` do gałęzi `main` i `develop` GitHub Actions automatycznie:
+1. Stawia kontener serwisowy `postgres:16` z healthcheckiem `pg_isready`,
+2. Konfiguruje środowisko `PHP 8.3` z rozszerzeniami `pdo_pgsql`, `zip`, `intl`,
+3. Instaluje zależności Composera oraz generuje tymczasową parę kluczy RSA dla `LexikJWTAuthenticationBundle`,
+4. Tworzy bazę testową (`doctrine:database:create --env=test --if-not-exists` + `doctrine:schema:create --env=test`),
+5. Buduje zasoby stylów Tailwind CSS v4 (`php bin/console tailwind:build`),
+6. Uruchamia pełną suitę testów jednostkowych i funkcjonalnych (`vendor/bin/phpunit`).

@@ -181,8 +181,9 @@ class WorkoutTemplateApiControllerTest extends WebTestCase
         // 2. Utworzenie planu treningowego
         $planPayload = [
             'name' => 'Nowy Plan FBW',
+            'cycleDays' => 1,
             'isActive' => true,
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'Dzień 1 - FBW B',
                     'dayNumber' => 1,
@@ -195,16 +196,16 @@ class WorkoutTemplateApiControllerTest extends WebTestCase
         $client->request('POST', '/api/training-plans', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($planPayload));
         $this->assertResponseStatusCodeSame(201);
         $planData = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(1, $planData['workouts']);
-        $day1 = $planData['workouts'][0];
+        $this->assertCount(1, $planData['days']);
+        $day1 = $planData['days'][0];
         $this->assertEquals('Dzień 1 - FBW B', $day1['name']);
 
         // Sprawdzamy szczegóły planu
         $client->request('GET', "/api/training-plans/{$planData['id']}");
         $this->assertResponseIsSuccessful();
         $fullPlan = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(1, $fullPlan['workouts']);
-        $this->assertCount(1, $fullPlan['workouts'][0]['workoutExercises']);
-        $this->assertCount(3, $fullPlan['workouts'][0]['workoutExercises'][0]['workoutExerciseSets']);
+        $this->assertCount(1, $fullPlan['days']);
+        $this->assertCount(1, $fullPlan['days'][0]['exercises']);
+        $this->assertCount(3, $fullPlan['days'][0]['exercises'][0]['sets']);
     }
 }

@@ -3,9 +3,10 @@
 namespace App\Tests\Service;
 
 use App\Entity\TrainingPlan;
+use App\Entity\TrainingPlanDay;
 use App\Entity\User;
-use App\Entity\Workout;
 use App\Repository\TrainerTraineeConnectionRepository;
+use App\Repository\TrainingPlanDayRepository;
 use App\Repository\TrainingPlanRepository;
 use App\Repository\UserRepository;
 use App\Repository\WorkoutRepository;
@@ -24,6 +25,7 @@ class TrainingPlanCycleTest extends TestCase
     private $userRepo;
     private $workoutRepo;
     private $planRepo;
+    private $planDayRepo;
     private $templateRepo;
     private TrainingPlanService $service;
 
@@ -35,6 +37,7 @@ class TrainingPlanCycleTest extends TestCase
         $this->userRepo = $this->createMock(UserRepository::class);
         $this->workoutRepo = $this->createMock(WorkoutRepository::class);
         $this->planRepo = $this->createMock(TrainingPlanRepository::class);
+        $this->planDayRepo = $this->createMock(TrainingPlanDayRepository::class);
         $this->templateRepo = $this->createMock(WorkoutTemplateRepository::class);
 
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());
@@ -46,6 +49,7 @@ class TrainingPlanCycleTest extends TestCase
             $this->userRepo,
             $this->workoutRepo,
             $this->planRepo,
+            $this->planDayRepo,
             $this->templateRepo
         );
     }
@@ -62,7 +66,7 @@ class TrainingPlanCycleTest extends TestCase
         $this->service->createPlan($user, [
             'name' => 'Cykl 4 dni',
             'cycleDays' => 4,
-            'workouts' => [
+            'days' => [
                 ['name' => 'Dzień 1 Trening', 'dayNumber' => 1, 'isRestDay' => false, 'activityType' => 'WORKOUT'],
                 ['name' => 'Dzień 2 Spacer', 'dayNumber' => 2, 'isRestDay' => true, 'activityType' => 'WALK'],
             ]
@@ -81,7 +85,7 @@ class TrainingPlanCycleTest extends TestCase
         $plan = $this->service->createPlan($user, [
             'name' => 'Cykl 3 dniowy',
             'cycleDays' => 3,
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'Klatka + Triceps',
                     'dayNumber' => 1,
@@ -114,11 +118,11 @@ class TrainingPlanCycleTest extends TestCase
         ]);
 
         $this->assertEquals(3, $plan->getCycleDays());
-        $workouts = $plan->getWorkouts();
-        $this->assertCount(4, $workouts);
+        $days = $plan->getDays();
+        $this->assertCount(4, $days);
 
         // Sprawdzenie dnia 1 (2 pozycje)
-        $day1Items = array_values(array_filter($workouts->toArray(), fn($w) => $w->getDayNumber() === 1));
+        $day1Items = array_values(array_filter($days->toArray(), fn($w) => $w->getDayNumber() === 1));
         $this->assertCount(2, $day1Items);
         $this->assertEquals('WORKOUT', $day1Items[0]->getActivityType());
         $this->assertFalse($day1Items[0]->isRestDay());
@@ -129,13 +133,13 @@ class TrainingPlanCycleTest extends TestCase
         $this->assertEquals(3.5, $day1Items[1]->getPlannedDistanceKm());
 
         // Sprawdzenie dnia 2 (Pełny rest)
-        $day2Items = array_values(array_filter($workouts->toArray(), fn($w) => $w->getDayNumber() === 2));
+        $day2Items = array_values(array_filter($days->toArray(), fn($w) => $w->getDayNumber() === 2));
         $this->assertCount(1, $day2Items);
         $this->assertEquals('FULL_REST', $day2Items[0]->getActivityType());
         $this->assertTrue($day2Items[0]->isRestDay());
 
         // Sprawdzenie dnia 3 (Rower)
-        $day3Items = array_values(array_filter($workouts->toArray(), fn($w) => $w->getDayNumber() === 3));
+        $day3Items = array_values(array_filter($days->toArray(), fn($w) => $w->getDayNumber() === 3));
         $this->assertCount(1, $day3Items);
         $this->assertEquals('CYCLING', $day3Items[0]->getActivityType());
         $this->assertTrue($day3Items[0]->isRestDay());
@@ -161,54 +165,54 @@ class TrainingPlanCycleTest extends TestCase
         $plan->setUser($user);
         $plan->setCycleDays(7);
 
-        $w1 = new Workout();
+        $w1 = new TrainingPlanDay();
         $w1->setName('Trening A');
         $w1->setDayNumber(1);
         $w1->setIsRestDay(false);
         $w1->setActivityType('WORKOUT');
-        $plan->addWorkout($w1);
+        $plan->addDay($w1);
 
-        $w2 = new Workout();
+        $w2 = new TrainingPlanDay();
         $w2->setName('Spacer');
         $w2->setDayNumber(2);
         $w2->setIsRestDay(true);
         $w2->setActivityType('WALK');
-        $plan->addWorkout($w2);
+        $plan->addDay($w2);
 
-        $w3 = new Workout();
+        $w3 = new TrainingPlanDay();
         $w3->setName('Pełny odpoczynek');
         $w3->setDayNumber(3);
         $w3->setIsRestDay(true);
         $w3->setActivityType('FULL_REST');
-        $plan->addWorkout($w3);
+        $plan->addDay($w3);
 
-        $w4 = new Workout();
+        $w4 = new TrainingPlanDay();
         $w4->setName('Trening B');
         $w4->setDayNumber(4);
         $w4->setIsRestDay(false);
         $w4->setActivityType('WORKOUT');
-        $plan->addWorkout($w4);
+        $plan->addDay($w4);
 
-        $w5 = new Workout();
+        $w5 = new TrainingPlanDay();
         $w5->setName('Rower');
         $w5->setDayNumber(5);
         $w5->setIsRestDay(true);
         $w5->setActivityType('CYCLING');
-        $plan->addWorkout($w5);
+        $plan->addDay($w5);
 
-        $w6 = new Workout();
+        $w6 = new TrainingPlanDay();
         $w6->setName('Pełny odpoczynek');
         $w6->setDayNumber(6);
         $w6->setIsRestDay(true);
         $w6->setActivityType('FULL_REST');
-        $plan->addWorkout($w6);
+        $plan->addDay($w6);
 
-        $w7 = new Workout();
+        $w7 = new TrainingPlanDay();
         $w7->setName('Pełny odpoczynek');
         $w7->setDayNumber(7);
         $w7->setIsRestDay(true);
         $w7->setActivityType('FULL_REST');
-        $plan->addWorkout($w7);
+        $plan->addDay($w7);
 
         $analysis = $this->service->getCycleAnalysis($plan);
 
@@ -249,23 +253,23 @@ class TrainingPlanCycleTest extends TestCase
         $plan = new TrainingPlan();
         $plan->setCycleDays(3);
 
-        $w1 = new Workout();
+        $w1 = new TrainingPlanDay();
         $w1->setDayNumber(1);
         $w1->setIsRestDay(false);
         $w1->setActivityType('WORKOUT');
-        $plan->addWorkout($w1);
+        $plan->addDay($w1);
 
-        $w2 = new Workout();
+        $w2 = new TrainingPlanDay();
         $w2->setDayNumber(2);
         $w2->setIsRestDay(true);
         $w2->setActivityType('FULL_REST');
-        $plan->addWorkout($w2);
+        $plan->addDay($w2);
 
-        $w3 = new Workout();
+        $w3 = new TrainingPlanDay();
         $w3->setDayNumber(3);
         $w3->setIsRestDay(true);
         $w3->setActivityType('FULL_REST');
-        $plan->addWorkout($w3);
+        $plan->addDay($w3);
 
         $analysis = $analyzer->analyzeCycle($plan);
 

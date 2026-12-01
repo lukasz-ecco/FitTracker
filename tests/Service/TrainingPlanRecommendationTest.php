@@ -3,6 +3,7 @@
 namespace App\Tests\Service;
 
 use App\Entity\TrainingPlan;
+use App\Entity\TrainingPlanDay;
 use App\Entity\User;
 use App\Entity\Workout;
 use App\Repository\TrainingPlanRepository;
@@ -46,22 +47,22 @@ class TrainingPlanRecommendationTest extends TestCase
         $plan->setIsActive(true);
 
         // Poniedziałek (Day 1) - Trening
-        $day1 = new Workout();
+        $day1 = new TrainingPlanDay();
         $this->setEntityId($day1, 101);
         $day1->setName('Trening A - Klatka');
         $day1->setDayNumber(1);
         $day1->setIsRestDay(false);
         $day1->setActivityType('WORKOUT');
-        $plan->addWorkout($day1);
+        $plan->addDay($day1);
 
         // Wtorek (Day 2) - Trening
-        $day2 = new Workout();
+        $day2 = new TrainingPlanDay();
         $this->setEntityId($day2, 102);
         $day2->setName('Trening B - Plecy');
         $day2->setDayNumber(2);
         $day2->setIsRestDay(false);
         $day2->setActivityType('WORKOUT');
-        $plan->addWorkout($day2);
+        $plan->addDay($day2);
 
         $this->planRepo->method('findActivePlan')->with($user)->willReturn($plan);
 
@@ -99,22 +100,22 @@ class TrainingPlanRecommendationTest extends TestCase
         $plan->setIsActive(true);
 
         // Poniedziałek (Day 1) - Trening
-        $day1 = new Workout();
+        $day1 = new TrainingPlanDay();
         $this->setEntityId($day1, 101);
         $day1->setName('Trening Poniedziałkowy');
         $day1->setDayNumber(1);
         $day1->setIsRestDay(false);
         $day1->setActivityType('WORKOUT');
-        $plan->addWorkout($day1);
+        $plan->addDay($day1);
 
         // Środa (Day 3) - Trening
-        $day3 = new Workout();
+        $day3 = new TrainingPlanDay();
         $this->setEntityId($day3, 103);
         $day3->setName('Trening Środowy');
         $day3->setDayNumber(3);
         $day3->setIsRestDay(false);
         $day3->setActivityType('WORKOUT');
-        $plan->addWorkout($day3);
+        $plan->addDay($day3);
 
         $this->planRepo->method('findActivePlan')->with($user)->willReturn($plan);
 
@@ -145,31 +146,31 @@ class TrainingPlanRecommendationTest extends TestCase
         $plan->setIsActive(true);
 
         // Poniedziałek (Day 1) - Trening
-        $day1 = new Workout();
+        $day1 = new TrainingPlanDay();
         $this->setEntityId($day1, 101);
         $day1->setName('Trening Poniedziałkowy');
         $day1->setDayNumber(1);
         $day1->setIsRestDay(false);
         $day1->setActivityType('WORKOUT');
-        $plan->addWorkout($day1);
+        $plan->addDay($day1);
 
         // Wtorek (Day 2) - Rest Day
-        $day2 = new Workout();
+        $day2 = new TrainingPlanDay();
         $this->setEntityId($day2, 102);
         $day2->setName('Rest Day');
         $day2->setDayNumber(2);
         $day2->setIsRestDay(true);
         $day2->setActivityType('FULL_REST');
-        $plan->addWorkout($day2);
+        $plan->addDay($day2);
 
         // Środa (Day 3) - Trening
-        $day3 = new Workout();
+        $day3 = new TrainingPlanDay();
         $this->setEntityId($day3, 103);
         $day3->setName('Trening Środowy');
         $day3->setDayNumber(3);
         $day3->setIsRestDay(false);
         $day3->setActivityType('WORKOUT');
-        $plan->addWorkout($day3);
+        $plan->addDay($day3);
 
         $this->planRepo->method('findActivePlan')->with($user)->willReturn($plan);
 

@@ -50,6 +50,9 @@ jobs:
           php bin/console doctrine:database:create --env=test --if-not-exists
           php bin/console doctrine:schema:create --env=test
 
+      - name: Build Tailwind CSS for tests
+        run: php bin/console tailwind:build
+
       - name: Run PHPUnit tests
         run: vendor/bin/phpunit
       

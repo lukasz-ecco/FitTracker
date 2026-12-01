@@ -4,11 +4,11 @@ namespace App\Tests\Service;
 
 use App\Entity\Exercises;
 use App\Entity\TrainingPlan;
+use App\Entity\TrainingPlanDay;
+use App\Entity\TrainingPlanDayExercise;
+use App\Entity\TrainingPlanDayExerciseSet;
 use App\Entity\User;
-use App\Entity\Workout;
-use App\Entity\WorkoutExercise;
-use App\Entity\WorkoutExerciseSet;
-use App\Repository\WorkoutRepository;
+use App\Repository\TrainingPlanDayRepository;
 use App\Service\TrainingPlan\TrainingPlanSessionLauncher;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
@@ -18,17 +18,17 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 class TrainingPlanSessionLauncherTest extends TestCase
 {
     private $em;
-    private $workoutRepo;
+    private $planDayRepo;
     private TrainingPlanSessionLauncher $launcher;
 
     protected function setUp(): void
     {
         $this->em = $this->createMock(EntityManagerInterface::class);
-        $this->workoutRepo = $this->createMock(WorkoutRepository::class);
+        $this->planDayRepo = $this->createMock(TrainingPlanDayRepository::class);
 
         $this->launcher = new TrainingPlanSessionLauncher(
             $this->em,
-            $this->workoutRepo
+            $this->planDayRepo
         );
     }
 
@@ -48,33 +48,31 @@ class TrainingPlanSessionLauncherTest extends TestCase
         $this->setEntityId($plan, 10);
         $plan->setUser($user);
 
-        $planWorkout = new Workout();
-        $this->setEntityId($planWorkout, 101);
-        $planWorkout->setName('FBW A');
-        $planWorkout->setDescription('Opis sesji');
-        $planWorkout->setTrainingPlan($plan);
-        $planWorkout->setDayNumber(1);
-        $planWorkout->setStatus('PLANNED');
+        $planDay = new TrainingPlanDay();
+        $this->setEntityId($planDay, 101);
+        $planDay->setName('FBW A');
+        $planDay->setDescription('Opis sesji');
+        $planDay->setTrainingPlan($plan);
+        $planDay->setDayNumber(1);
 
         $exercise = new Exercises();
         $this->setEntityId($exercise, 5);
         $exercise->setName('Wyciskanie sztangi');
 
-        $we = new WorkoutExercise();
-        $we->setExercise($exercise);
-        $we->setOrderIndex(1);
-        $we->setNotes('Technika 3-1-X-1');
+        $de = new TrainingPlanDayExercise();
+        $de->setExercise($exercise);
+        $de->setOrderIndex(1);
+        $de->setNotes('Technika 3-1-X-1');
 
-        $s1 = new WorkoutExerciseSet();
+        $s1 = new TrainingPlanDayExerciseSet();
         $s1->setSetNumber(1);
         $s1->setReps(10);
         $s1->setWeight(80.0);
-        $s1->setIsCompleted(true);
 
-        $we->addWorkoutExerciseSet($s1);
-        $planWorkout->addWorkoutExercise($we);
+        $de->addSet($s1);
+        $planDay->addExercise($de);
 
-        $this->workoutRepo->method('find')->with(101)->willReturn($planWorkout);
+        $this->planDayRepo->method('find')->with(101)->willReturn($planDay);
 
         $session = $this->launcher->startWorkoutFromPlan($user, 101);
 
@@ -83,6 +81,7 @@ class TrainingPlanSessionLauncherTest extends TestCase
         $this->assertEquals('IN_PROGRESS', $session->getStatus());
         $this->assertEquals(1, $session->getDayNumber());
         $this->assertSame($plan, $session->getTrainingPlan());
+        $this->assertSame($planDay, $session->getPlanDay());
         $this->assertCount(1, $session->getWorkoutExercises());
 
         $clonedWe = $session->getWorkoutExercises()[0];
@@ -102,7 +101,7 @@ class TrainingPlanSessionLauncherTest extends TestCase
         $user = new User();
         $this->setEntityId($user, 1);
 
-        $this->workoutRepo->method('find')->with(999)->willReturn(null);
+        $this->planDayRepo->method('find')->with(999)->willReturn(null);
 
         $this->expectException(NotFoundHttpException::class);
         $this->launcher->startWorkoutFromPlan($user, 999);
@@ -120,11 +119,11 @@ class TrainingPlanSessionLauncherTest extends TestCase
         $this->setEntityId($plan, 10);
         $plan->setUser($owner);
 
-        $planWorkout = new Workout();
-        $this->setEntityId($planWorkout, 101);
-        $planWorkout->setTrainingPlan($plan);
+        $planDay = new TrainingPlanDay();
+        $this->setEntityId($planDay, 101);
+        $planDay->setTrainingPlan($plan);
 
-        $this->workoutRepo->method('find')->with(101)->willReturn($planWorkout);
+        $this->planDayRepo->method('find')->with(101)->willReturn($planDay);
 
         $this->expectException(AccessDeniedException::class);
         $this->launcher->startWorkoutFromPlan($stranger, 101);

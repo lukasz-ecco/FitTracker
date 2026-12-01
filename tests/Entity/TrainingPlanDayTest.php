@@ -40,7 +40,6 @@ class TrainingPlanDayTest extends TestCase
         $this->assertEquals(60, $day->getPlannedDurationMinutes());
         $this->assertNull($day->getPlannedDistanceKm());
         $this->assertSame($template, $day->getTemplate());
-        $this->assertEquals('PLANNED', $day->getStatus());
 
         // Test dodawania ćwiczeń
         $exercise = new Exercises();
@@ -53,7 +52,6 @@ class TrainingPlanDayTest extends TestCase
 
         $day->addExercise($dayExercise);
         $this->assertCount(1, $day->getExercises());
-        $this->assertCount(1, $day->getWorkoutExercises());
         $this->assertSame($day, $dayExercise->getPlanDay());
 
         // Test dodawania serii
@@ -66,7 +64,6 @@ class TrainingPlanDayTest extends TestCase
 
         $dayExercise->addSet($set1);
         $this->assertCount(1, $dayExercise->getSets());
-        $this->assertCount(1, $dayExercise->getWorkoutExerciseSets());
         $this->assertSame($dayExercise, $set1->getPlanDayExercise());
 
         // Test usuwania ćwiczenia

@@ -19,7 +19,7 @@ class TrainingPlanSessionLauncher
     public function __construct(
         private EntityManagerInterface $em,
         private TrainingPlanDayRepository $planDayRepository,
-        private TrainingPlanProgressionService $progressionService
+        private ?TrainingPlanProgressionService $progressionService = null
     ) {}
 
     public function startWorkoutFromPlan(User $user, int $planDayId): Workout

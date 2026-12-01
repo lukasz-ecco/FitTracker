@@ -3,8 +3,8 @@
 namespace App\Tests\Service;
 
 use App\Entity\Exercises;
+use App\Entity\GoalType;
 use App\Entity\TrainingGoal;
-use App\Enum\TrainingGoalType;
 use App\Repository\ExercisesRepository;
 use App\Service\ExerciseSuggestionService;
 use PHPUnit\Framework\TestCase;
@@ -23,19 +23,22 @@ class ExerciseSuggestionServiceTest extends TestCase
         $ex2->method('getId')->willReturn(2);
         $ex2->method('getName')->willReturn('Przysiady');
 
+        $muscleGain = (new GoalType())->setName('muscle_gain')->setLabel('Budowa masy');
+        $weightLoss = (new GoalType())->setName('weight_loss')->setLabel('Redukcja wagi');
+
         $exercisesRepo->expects($this->exactly(2))
             ->method('findByGoalAndMaxDifficulty')
             ->willReturnMap([
-                [TrainingGoalType::MUSCLE_GAIN, 6, [$ex1]],
-                [TrainingGoalType::WEIGHT_LOSS, 3, [$ex1, $ex2]], // Pompki i Przysiady, Pompki to duplikat
+                [$muscleGain, 6, [$ex1]],
+                [$weightLoss, 3, [$ex1, $ex2]], // Pompki i Przysiady, Pompki to duplikat
             ]);
 
         $goal1 = new TrainingGoal();
-        $goal1->setGoalType(TrainingGoalType::MUSCLE_GAIN);
+        $goal1->setGoalType($muscleGain);
         $goal1->setFitnessLevel(2); // level 2 -> max difficulty = 6
 
         $goal2 = new TrainingGoal();
-        $goal2->setGoalType(TrainingGoalType::WEIGHT_LOSS);
+        $goal2->setGoalType($weightLoss);
         $goal2->setFitnessLevel(1); // level 1 -> max difficulty = 3
 
         $service = new ExerciseSuggestionService($exercisesRepo);

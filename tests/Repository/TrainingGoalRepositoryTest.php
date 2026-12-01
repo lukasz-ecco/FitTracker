@@ -2,9 +2,9 @@
 
 namespace App\Tests\Repository;
 
+use App\Entity\GoalType;
 use App\Entity\TrainingGoal;
 use App\Entity\User;
-use App\Enum\TrainingGoalType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -18,6 +18,20 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         $this->entityManager = self::getContainer()->get('doctrine')->getManager();
     }
 
+    private function getOrCreateGoalType(string $name, string $label): GoalType
+    {
+        $goalType = $this->entityManager->getRepository(GoalType::class)->findOneBy(['name' => $name]);
+        if (!$goalType) {
+            $goalType = (new GoalType())
+                ->setName($name)
+                ->setLabel($label);
+            $this->entityManager->persist($goalType);
+            $this->entityManager->flush();
+        }
+
+        return $goalType;
+    }
+
     public function testFindActiveGoalsByUser(): void
     {
         // Tworzymy unikalnego użytkownika testowego
@@ -28,6 +42,10 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
+        $weightLoss = $this->getOrCreateGoalType('weight_loss', 'Redukcja wagi');
+        $muscleGain = $this->getOrCreateGoalType('muscle_gain', 'Budowa masy');
+        $strength = $this->getOrCreateGoalType('strength', 'Siła');
+
         $repository = $this->entityManager->getRepository(TrainingGoal::class);
 
         // 1. Brak celów -> powinno zwrócić pustą tablicę
@@ -37,7 +55,7 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         // 2. Dodajemy cel nieaktywny
         $inactiveGoal = new TrainingGoal();
         $inactiveGoal->setUser($user);
-        $inactiveGoal->setGoalType(TrainingGoalType::WEIGHT_LOSS);
+        $inactiveGoal->setGoalType($weightLoss);
         $inactiveGoal->setFitnessLevel(1);
         $inactiveGoal->setIsActive(false);
         $this->entityManager->persist($inactiveGoal);
@@ -45,7 +63,7 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         // 3. Dodajemy cel aktywny 1
         $activeGoalEntity1 = new TrainingGoal();
         $activeGoalEntity1->setUser($user);
-        $activeGoalEntity1->setGoalType(TrainingGoalType::MUSCLE_GAIN);
+        $activeGoalEntity1->setGoalType($muscleGain);
         $activeGoalEntity1->setFitnessLevel(2);
         $activeGoalEntity1->setIsActive(true);
         $this->entityManager->persist($activeGoalEntity1);
@@ -53,7 +71,7 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         // 4. Dodajemy cel aktywny 2
         $activeGoalEntity2 = new TrainingGoal();
         $activeGoalEntity2->setUser($user);
-        $activeGoalEntity2->setGoalType(TrainingGoalType::STRENGTH);
+        $activeGoalEntity2->setGoalType($strength);
         $activeGoalEntity2->setFitnessLevel(3);
         $activeGoalEntity2->setIsActive(true);
         $this->entityManager->persist($activeGoalEntity2);
@@ -63,10 +81,10 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         // Sprawdzamy, czy zwraca oba aktywne
         $foundGoals = $repository->findActiveGoalsByUser($user);
         $this->assertCount(2, $foundGoals);
-        
-        $types = array_map(fn ($g) => $g->getGoalType(), $foundGoals);
-        $this->assertContains(TrainingGoalType::MUSCLE_GAIN, $types);
-        $this->assertContains(TrainingGoalType::STRENGTH, $types);
+
+        $types = array_map(fn ($g) => $g->getGoalType()?->getName(), $foundGoals);
+        $this->assertContains('muscle_gain', $types);
+        $this->assertContains('strength', $types);
     }
 
     public function testFindAllByUser(): void
@@ -78,18 +96,21 @@ class TrainingGoalRepositoryTest extends KernelTestCase
         $this->entityManager->persist($user);
         $this->entityManager->flush();
 
+        $strength = $this->getOrCreateGoalType('strength', 'Siła');
+        $endurance = $this->getOrCreateGoalType('endurance', 'Wytrzymałość');
+
         $repository = $this->entityManager->getRepository(TrainingGoal::class);
 
         $goal1 = new TrainingGoal();
         $goal1->setUser($user);
-        $goal1->setGoalType(TrainingGoalType::STRENGTH);
+        $goal1->setGoalType($strength);
         $goal1->setFitnessLevel(3);
         $goal1->setIsActive(false);
         $this->entityManager->persist($goal1);
 
         $goal2 = new TrainingGoal();
         $goal2->setUser($user);
-        $goal2->setGoalType(TrainingGoalType::ENDURANCE);
+        $goal2->setGoalType($endurance);
         $goal2->setFitnessLevel(2);
         $goal2->setIsActive(true);
         $this->entityManager->persist($goal2);

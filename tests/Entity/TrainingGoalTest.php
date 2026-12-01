@@ -2,9 +2,9 @@
 
 namespace App\Tests\Entity;
 
+use App\Entity\GoalType;
 use App\Entity\TrainingGoal;
 use App\Entity\User;
-use App\Enum\TrainingGoalType;
 use PHPUnit\Framework\TestCase;
 
 class TrainingGoalTest extends TestCase
@@ -23,7 +23,7 @@ class TrainingGoalTest extends TestCase
     {
         $goal = new TrainingGoal();
         $user = new User();
-        $goalType = TrainingGoalType::MUSCLE_GAIN;
+        $goalType = (new GoalType())->setName('muscle_gain')->setLabel('Budowa masy');
         $fitnessLevel = 2;
         $notes = 'Moje notatki treningowe';
         $createdAt = new \DateTimeImmutable('2026-01-01 12:00:00');

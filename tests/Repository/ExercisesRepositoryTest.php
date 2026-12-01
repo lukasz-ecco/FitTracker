@@ -32,6 +32,7 @@ class ExercisesRepositoryTest extends KernelTestCase
         $this->entityManager->createQuery('DELETE FROM App\Entity\ExerciseSupportedGoal')->execute();
         $this->entityManager->createQuery('DELETE FROM App\Entity\Exercises')->execute();
         $this->entityManager->createQuery('DELETE FROM App\Entity\Muscles')->execute();
+        $this->entityManager->createQuery('DELETE FROM App\Entity\Meseurments')->execute();
         $this->entityManager->createQuery('DELETE FROM App\Entity\BodyParts')->execute();
         $this->entityManager->createQuery('DELETE FROM App\Entity\TrainingGoal')->execute();
         $this->entityManager->createQuery('DELETE FROM App\Entity\GoalType')->execute();

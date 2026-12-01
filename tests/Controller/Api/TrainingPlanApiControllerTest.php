@@ -38,7 +38,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
             'name' => 'Cykl Siłowy 3-dniowy',
             'description' => 'Budowanie siły i masy',
             'isActive' => true,
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'Dzień 1 - Klatka + Triceps',
                     'dayNumber' => 1,
@@ -60,7 +60,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $response = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals('Cykl Siłowy 3-dniowy', $response['name']);
         $this->assertTrue($response['isActive']);
-        $this->assertCount(2, $response['workouts']);
+        $this->assertCount(2, $response['days']);
         $planId = $response['id'];
 
         // GET /api/training-plans
@@ -75,32 +75,32 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $activePlan = json_decode($client->getResponse()->getContent(), true);
         $this->assertEquals($planId, $activePlan['id']);
 
-        // POST /api/training-plans/{id}/workouts - dodanie kolejnego dnia
-        $client->request('POST', "/api/training-plans/{$planId}/workouts", [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+        // POST /api/training-plans/{id}/days - dodanie kolejnego dnia
+        $client->request('POST', "/api/training-plans/{$planId}/days", [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
             'name' => 'Dzień 3 - Plecy + Biceps',
             'dayNumber' => 3,
             'isRestDay' => false,
             'notes' => 'Wiosłowanie i podciąganie'
         ]));
         $this->assertResponseStatusCodeSame(201);
-        $addedWorkout = json_decode($client->getResponse()->getContent(), true);
-        $this->assertEquals('Dzień 3 - Plecy + Biceps', $addedWorkout['name']);
-        $this->assertEquals(3, $addedWorkout['dayNumber']);
-        $this->assertFalse($addedWorkout['isRestDay']);
-        $workoutId = $addedWorkout['id'];
+        $addedDay = json_decode($client->getResponse()->getContent(), true);
+        $this->assertEquals('Dzień 3 - Plecy + Biceps', $addedDay['name']);
+        $this->assertEquals(3, $addedDay['dayNumber']);
+        $this->assertFalse($addedDay['isRestDay']);
+        $dayId = $addedDay['id'];
 
-        // PATCH /api/training-plans/workouts/{workoutId} - edycja dnia
-        $client->request('PATCH', "/api/training-plans/workouts/{$workoutId}", [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
+        // PATCH /api/training-plans/days/{dayId} - edycja dnia
+        $client->request('PATCH', "/api/training-plans/days/{$dayId}", [], [], ['CONTENT_TYPE' => 'application/json'], json_encode([
             'name' => 'Dzień 3 - Zaktualizowany',
             'description' => 'Nowe zalecenia do treningu'
         ]));
         $this->assertResponseIsSuccessful();
-        $updatedWorkout = json_decode($client->getResponse()->getContent(), true);
-        $this->assertEquals('Dzień 3 - Zaktualizowany', $updatedWorkout['name']);
-        $this->assertEquals('Nowe zalecenia do treningu', $updatedWorkout['description']);
+        $updatedDay = json_decode($client->getResponse()->getContent(), true);
+        $this->assertEquals('Dzień 3 - Zaktualizowany', $updatedDay['name']);
+        $this->assertEquals('Nowe zalecenia do treningu', $updatedDay['description']);
 
-        // DELETE /api/training-plans/workouts/{workoutId} - usunięcie dnia
-        $client->request('DELETE', "/api/training-plans/workouts/{$workoutId}");
+        // DELETE /api/training-plans/days/{dayId} - usunięcie dnia
+        $client->request('DELETE', "/api/training-plans/days/{$dayId}");
         $this->assertResponseStatusCodeSame(204);
     }
 
@@ -114,7 +114,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
             'name' => 'Plan FBW 4-dniowy',
             'cycleDays' => 4,
             'isActive' => true,
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'FBW A',
                     'dayNumber' => 1,
@@ -141,7 +141,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $client->request('POST', '/api/training-plans', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($payload));
         $this->assertResponseStatusCodeSame(201);
         $planData = json_decode($client->getResponse()->getContent(), true);
-        $day1WorkoutId = $planData['workouts'][0]['id'];
+        $day1Id = $planData['days'][0]['id'];
 
         // GET /api/training-plans/active/recommended-workout
         $client->request('GET', '/api/training-plans/active/recommended-workout');
@@ -153,8 +153,8 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $this->assertContains($recommendation['status'], ['TODAY', 'OVERDUE', 'NEXT_IN_CYCLE']);
         $this->assertNotEmpty($recommendation['allPlanWorkouts']);
 
-        // POST /api/training-plans/workouts/{workoutId}/start
-        $client->request('POST', "/api/training-plans/workouts/{$day1WorkoutId}/start");
+        // POST /api/training-plans/days/{dayId}/start
+        $client->request('POST', "/api/training-plans/days/{$day1Id}/start");
         $this->assertResponseStatusCodeSame(201);
         $startedSession = json_decode($client->getResponse()->getContent(), true);
 
@@ -173,7 +173,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
             'name' => 'Cykl Testowy Czystości',
             'cycleDays' => 2,
             'isActive' => true,
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'Dzień 1 - Siłowy',
                     'dayNumber' => 1,
@@ -190,17 +190,17 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $client->request('POST', '/api/training-plans', [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($payload));
         $this->assertResponseStatusCodeSame(201);
         $planData = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(2, $planData['workouts']);
-        $day1Id = $planData['workouts'][0]['id'];
+        $this->assertCount(2, $planData['days']);
+        $day1Id = $planData['days'][0]['id'];
 
         // 2. Przed uruchomieniem: plan ma dokładnie 2 dni
         $client->request('GET', '/api/training-plans/active');
         $this->assertResponseIsSuccessful();
         $activePlanBefore = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(2, $activePlanBefore['workouts']);
+        $this->assertCount(2, $activePlanBefore['days']);
 
         // 3. Rozpoczęcie treningu z dnia 1 (tworzy sesję IN_PROGRESS)
-        $client->request('POST', "/api/training-plans/workouts/{$day1Id}/start");
+        $client->request('POST', "/api/training-plans/days/{$day1Id}/start");
         $this->assertResponseStatusCodeSame(201);
         $session = json_decode($client->getResponse()->getContent(), true);
         $sessionId = $session['id'];
@@ -210,7 +210,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $client->request('GET', '/api/training-plans/active');
         $this->assertResponseIsSuccessful();
         $activePlanInProgress = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(2, $activePlanInProgress['workouts'], 'Sesja w toku nie może pojawiać się jako dodatkowy dzień w planie!');
+        $this->assertCount(2, $activePlanInProgress['days'], 'Sesja w toku nie może pojawiać się jako dodatkowy dzień w planie!');
 
         // 5. Ukończenie sesji treningowej (zmiana statusu na COMPLETED)
         $workoutRepo = static::getContainer()->get(\App\Repository\WorkoutRepository::class);
@@ -223,7 +223,7 @@ class TrainingPlanApiControllerTest extends WebTestCase
         $client->request('GET', '/api/training-plans/active');
         $this->assertResponseIsSuccessful();
         $activePlanCompleted = json_decode($client->getResponse()->getContent(), true);
-        $this->assertCount(2, $activePlanCompleted['workouts'], 'Ukończony trening historyczny nie może pojawiać się w planie jako kolejny dzień!');
+        $this->assertCount(2, $activePlanCompleted['days'], 'Ukończony trening historyczny nie może pojawiać się w planie jako kolejny dzień!');
 
         // 7. W liście treningów użytkownika (/api/workouts) jest ukończona sesja, a nie ma blueprintów planu
         $client->request('GET', '/api/workouts');

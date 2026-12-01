@@ -2,36 +2,52 @@
 
 namespace App\Tests\Form;
 
+use App\Entity\GoalType;
 use App\Entity\TrainingGoal;
-use App\Enum\TrainingGoalType as GoalEnum;
 use App\Form\TrainingGoalType;
-use Symfony\Component\Form\Test\TypeTestCase;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Form\FormFactoryInterface;
 
-class TrainingGoalTypeTest extends TypeTestCase
+class TrainingGoalTypeTest extends KernelTestCase
 {
     public function testSubmitValidData(): void
     {
-        $formData = [
-            'goalType' => 'muscle_gain',
-            'fitnessLevel' => 2,
-            'notes' => 'Budowanie bicepsa i tricepsa',
-        ];
+        self::bootKernel();
+        $container = static::getContainer();
+
+        /** @var EntityManagerInterface $em */
+        $em = $container->get(EntityManagerInterface::class);
+        $goalType = $em->getRepository(GoalType::class)->findOneBy(['name' => 'muscle_gain']);
+        if (!$goalType) {
+            $goalType = (new GoalType())
+                ->setName('muscle_gain')
+                ->setLabel('Budowa masy');
+            $em->persist($goalType);
+            $em->flush();
+        }
+
+        /** @var FormFactoryInterface $formFactory */
+        $formFactory = $container->get('form.factory');
 
         $model = new TrainingGoal();
-        $form = $this->factory->create(TrainingGoalType::class, $model);
+        $form = $formFactory->create(TrainingGoalType::class, $model, [
+            'csrf_protection' => false,
+        ]);
 
-        $expected = new TrainingGoal();
-        $expected->setGoalType(GoalEnum::MUSCLE_GAIN);
-        $expected->setFitnessLevel(2);
-        $expected->setNotes('Budowanie bicepsa i tricepsa');
+        $formData = [
+            'goalType' => (string) $goalType->getId(),
+            'fitnessLevel' => '2',
+            'notes' => 'Budowanie bicepsa i tricepsa',
+        ];
 
         $form->submit($formData);
 
         $this->assertTrue($form->isSynchronized());
         $this->assertTrue($form->isValid());
 
-        $this->assertSame($expected->getGoalType(), $model->getGoalType());
-        $this->assertSame($expected->getFitnessLevel(), $model->getFitnessLevel());
-        $this->assertSame($expected->getNotes(), $model->getNotes());
+        $this->assertSame($goalType->getId(), $model->getGoalType()?->getId());
+        $this->assertSame(2, $model->getFitnessLevel());
+        $this->assertSame('Budowanie bicepsa i tricepsa', $model->getNotes());
     }
 }

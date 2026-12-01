@@ -2,9 +2,9 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\GoalType;
 use App\Entity\User;
 use App\Entity\TrainingGoal;
-use App\Enum\TrainingGoalType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -53,9 +53,19 @@ class TrainingGoalControllerTest extends WebTestCase
         $client = static::createClient();
         $user = $this->createAndLoginUser($client);
 
+        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
+        $goalType = $entityManager->getRepository(GoalType::class)->findOneBy(['name' => 'weight_loss']);
+        if (!$goalType) {
+            $goalType = (new GoalType())
+                ->setName('weight_loss')
+                ->setLabel('Redukcja wagi');
+            $entityManager->persist($goalType);
+            $entityManager->flush();
+        }
+
         $crawler = $client->request('GET', '/training-goal/set');
         $form = $crawler->selectButton('Dodaj cel')->form([
-            'training_goal[goalType]' => 'weight_loss',
+            'training_goal[goalType]' => (string) $goalType->getId(),
             'training_goal[fitnessLevel]' => '2',
             'training_goal[notes]' => 'Zredukować tkankę tłuszczową o 5 kg',
         ]);
@@ -66,12 +76,11 @@ class TrainingGoalControllerTest extends WebTestCase
         $this->assertResponseRedirects('/training-goal/suggestions');
 
         // Sprawdzamy czy cel został zapisany w bazie i czy jest aktywny
-        $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $savedGoals = $entityManager->getRepository(TrainingGoal::class)->findActiveGoalsByUser($user);
 
         $this->assertCount(1, $savedGoals);
         $savedGoal = $savedGoals[0];
-        $this->assertSame(TrainingGoalType::WEIGHT_LOSS, $savedGoal->getGoalType());
+        $this->assertSame('weight_loss', $savedGoal->getGoalType()?->getName());
         $this->assertSame(2, $savedGoal->getFitnessLevel());
         $this->assertSame('Zredukować tkankę tłuszczową o 5 kg', $savedGoal->getNotes());
         $this->assertTrue($savedGoal->isActive());

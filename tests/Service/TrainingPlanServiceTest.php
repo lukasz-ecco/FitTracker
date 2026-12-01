@@ -5,14 +5,13 @@ namespace App\Tests\Service;
 use App\Entity\TrainerTraineeConnection;
 use App\Entity\TrainingPlan;
 use App\Entity\User;
-use App\Entity\Workout;
 use App\Repository\TrainerTraineeConnectionRepository;
+use App\Repository\TrainingPlanDayRepository;
+use App\Repository\TrainingPlanRepository;
 use App\Repository\UserRepository;
 use App\Repository\WorkoutRepository;
 use App\Service\TrainingPlanService;
-use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\QueryBuilder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Validator\ConstraintViolationList;
@@ -25,6 +24,8 @@ class TrainingPlanServiceTest extends TestCase
     private $connectionRepo;
     private $userRepo;
     private $workoutRepo;
+    private $planRepo;
+    private $planDayRepo;
     private $service;
 
     protected function setUp(): void
@@ -34,7 +35,8 @@ class TrainingPlanServiceTest extends TestCase
         $this->connectionRepo = $this->createMock(TrainerTraineeConnectionRepository::class);
         $this->userRepo = $this->createMock(UserRepository::class);
         $this->workoutRepo = $this->createMock(WorkoutRepository::class);
-        $this->planRepo = $this->createMock(\App\Repository\TrainingPlanRepository::class);
+        $this->planRepo = $this->createMock(TrainingPlanRepository::class);
+        $this->planDayRepo = $this->createMock(TrainingPlanDayRepository::class);
 
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());
 
@@ -44,7 +46,8 @@ class TrainingPlanServiceTest extends TestCase
             $this->connectionRepo,
             $this->userRepo,
             $this->workoutRepo,
-            $this->planRepo
+            $this->planRepo,
+            $this->planDayRepo
         );
     }
 
@@ -73,7 +76,7 @@ class TrainingPlanServiceTest extends TestCase
 
         $plan = $this->service->createPlan($user, [
             'name' => 'Plan PPL',
-            'workouts' => [
+            'days' => [
                 [
                     'name' => 'Push A',
                     'dayNumber' => 1,
@@ -89,16 +92,16 @@ class TrainingPlanServiceTest extends TestCase
             ]
         ]);
 
-        $workouts = $plan->getWorkouts();
-        $this->assertCount(2, $workouts);
-        
-        $day1 = $workouts[0];
+        $days = $plan->getDays();
+        $this->assertCount(2, $days);
+
+        $day1 = $days[0];
         $this->assertEquals('Push A', $day1->getName());
         $this->assertEquals(1, $day1->getDayNumber());
         $this->assertFalse($day1->isRestDay());
         $this->assertEquals('Ciężko na klatkę', $day1->getDescription());
 
-        $day2 = $workouts[1];
+        $day2 = $days[1];
         $this->assertEquals('Regeneracja', $day2->getName());
         $this->assertEquals(2, $day2->getDayNumber());
         $this->assertTrue($day2->isRestDay());
@@ -165,18 +168,18 @@ class TrainingPlanServiceTest extends TestCase
         $plan->setUser($user);
         $plan->setName('Plan testowy');
 
-        $workout = $this->service->addWorkoutToPlan($plan, $user, [
+        $day = $this->service->addDayToPlan($plan, $user, [
             'name' => 'Legs Day',
             'dayNumber' => 3,
             'isRestDay' => false,
             'notes' => 'Przysiady 5x5'
         ]);
 
-        $this->assertEquals('Legs Day', $workout->getName());
-        $this->assertEquals(3, $workout->getDayNumber());
-        $this->assertFalse($workout->isRestDay());
-        $this->assertSame($plan, $workout->getTrainingPlan());
-        $this->assertEquals('Przysiady 5x5', $workout->getDescription());
+        $this->assertEquals('Legs Day', $day->getName());
+        $this->assertEquals(3, $day->getDayNumber());
+        $this->assertFalse($day->isRestDay());
+        $this->assertSame($plan, $day->getTrainingPlan());
+        $this->assertEquals('Przysiady 5x5', $day->getDescription());
     }
 
     private function setUserId(User $user, int $id): void
