@@ -1,3 +1,70 @@
-body {
-    background-color: skyblue;
+@import "tailwindcss";
+
+@layer components {
+    /* 1. Główne Inputy (tekstowe, email, hasło) */
+    .form-input-styled {
+        @apply border border-gray-300 rounded-xl px-4 py-3 bg-white w-full transition-all duration-150 outline-none shadow-inner;
+        @apply focus:border-blue-400 focus:ring-4 focus:ring-blue-100;
+    }
+
+    /* 2. Główny przycisk (Primary Button) */
+    .btn-primary {
+        @apply px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg transition-all duration-200 transform cursor-pointer;
+        @apply hover:-translate-y-0.5 active:translate-y-0;
+    }
+
+    .btn-error-icon {
+        @apply w-5 h-5 mr-2 -ml-1;
+    }
+
+    /* --- Opcjonalnie: style dla okienka z błędami z poprzedniej wiadomości --- */
+    .alert-error {
+        @apply relative w-full max-w-md p-4 bg-red-50 border border-red-200 rounded-xl shadow-sm;
+    }
+
+    .alert-error-title {
+        @apply text-sm font-semibold text-red-800;
+    }
+
+    .alert-error-list {
+        @apply pl-5 space-y-1 list-disc marker:text-red-400 mt-2 text-sm text-red-700;
+    }
+
+    .table-wrapper {
+        @apply relative overflow-x-auto shadow-md sm:rounded-lg border border-gray-200;
+    }
+
+    /* Główna tabela */
+    .data-table {
+        @apply w-full text-sm text-left text-gray-500;
+    }
+
+    /* Nagłówki */
+    .data-table thead {
+        @apply text-xs text-gray-700 uppercase bg-gray-50 border-b border-gray-200;
+    }
+
+    .data-table th {
+        @apply px-6 py-3 font-semibold;
+    }
+
+    /* Wiersze w tabeli */
+    .data-table tbody tr {
+        @apply bg-white border-b hover:bg-gray-50 transition-colors duration-200;
+    }
+
+    /* Komórki */
+    .data-table td {
+        @apply px-6 py-4 whitespace-nowrap;
+    }
+
+    /* Tekst wyróżniony (np. ID) */
+    .data-table td.highlight {
+        @apply font-medium text-gray-900;
+    }
+
+    /* Linki w akcjach */
+    .action-link {
+        @apply font-medium text-blue-600 hover:text-blue-800 hover:underline;
+    }
 }
