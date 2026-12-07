@@ -5,8 +5,8 @@ FitTracker to aplikacja internetowa do śledzenia treningów, pomiarów ciała o
 ## 1. Stos Technologiczny
 
 ### Aplikacja Webowa (Backend & Web Frontend)
-- **Backend:** PHP 8.2, Symfony 7.4, API Platform
-- **Baza danych:** Relacyjna baza danych obsługiwana przez Doctrine ORM (MySQL / PostgreSQL)
+- **Backend:** PHP 8.4 (FrankenPHP na Alpine Linux), Symfony 7.4, API Platform
+- **Baza danych:** Relacyjna baza danych obsługiwana przez Doctrine ORM (PostgreSQL 16)
 - **Szablony:** Twig
 - **Frontend / CSS:** Tailwind CSS (zintegrowany poprzez `symfonycasts/tailwind-bundle`), Alpine.js do interaktywnych komponentów (np. estetyczne rozwijane listy wyboru).
 - **Testy:** PHPUnit
@@ -390,21 +390,29 @@ Zgodnie z zasadą DRY i profesjonalnym wzorcem Design Systemu, wyeliminowano pow
 ## 7. CI/CD i Wielo-repozytoryjna Architektura
 
 Projekt podzielony jest na niezależne repozytoria (Polyrepo):
-- **`FitTracker`** – backend API (Symfony 7.4, API Platform, PostgreSQL 16, PHPUnit),
-- **`fittracker-mobile`** – aplikacja mobilna (React Native / Expo).
+- **`FitTracker`** – backend API (Symfony 7.4, API Platform, FrankenPHP + PHP 8.4 Alpine, PostgreSQL 16, PHPUnit 12.5),
+- **`Fittracker-mobile`** – aplikacja mobilna (React Native / Expo).
 
-### Pipeline Backend CI (`.github/workflows/ci.yml`)
-Przy każdym `push` oraz `pull_request` do gałęzi `main` i `develop` GitHub Actions automatycznie:
-1. Stawia kontener serwisowy `postgres:16` z healthcheckiem `pg_isready`,
-2. Konfiguruje środowisko `PHP 8.3` z rozszerzeniami `pdo_pgsql`, `zip`, `intl`,
-3. Instaluje zależności Composera oraz generuje tymczasową parę kluczy RSA dla `LexikJWTAuthenticationBundle`,
-4. Tworzy bazę testową (`doctrine:database:create --env=test --if-not-exists` + `doctrine:schema:create --env=test`),
-5. Buduje zasoby stylów Tailwind CSS v4 (`php bin/console tailwind:build`),
-6. Uruchamia pełną suitę testów jednostkowych i funkcjonalnych (`vendor/bin/phpunit`).
+### Wieloetapowy Dockerfile (`Dockerfile` Multi-stage) i Migracja Bazowa (`Baseline`)
+- **Migracje Doctrine (`migrations/Version20261207111347.php`):** Spłaszczono historyczne migracje (*Migration Squash / Rollup*) do jednej czystej migracji bazowej wygenerowanej przez `doctrine:migrations:diff --from-empty-schema`, uzupełnionej o idempotentne zasilenie słownika `goal_type` (`ON CONFLICT (name) DO NOTHING`) oraz indeks `#[ORM\Index(name: 'idx_exercises_normalized_name', columns: ['normalized_name'])]` na encji `Exercises`.
+- **Wieloetapowy `Dockerfile`** oparty na `dunglas/frankenphp:1-php8.4-alpine`:
+  - **`dev`** – wykorzystywany lokalnie w `docker-compose.yml` z mapowaniem katalogu roboczego `./src:/app`,
+  - **`prod`** – samowystarczalny artefakt wdrożeniowy z zależnościami produkcyjnymi (`--no-dev`), zoptymalizowanym autoloaderem oraz zbudowanymi zasobami `importmap`, Tailwind CSS v4 i Symfony AssetMapper.
 
-### Pipeline Mobile CI (`fittracker-mobile/.github/workflows/ci.yml`)
-Przy każdym `push` oraz `pull_request` do gałęzi `main` i `develop` w repozytorium mobilnym GitHub Actions automatycznie:
-1. Konfiguruje `Node.js 20` z pamięcią podręczną `npm`,
-2. Instaluje deterministyczne zależności z `package-lock.json` (`npm ci`),
-3. Generuje definicje typów Expo i Expo Routera (`npx expo customize tsconfig.json`),
-4. Przeprowadza pełną statyczną kontrolę typów TypeScript (`npx tsc --noEmit`).
+### Pipeline Backend CI/CD (`.github/workflows/ci.yml`)
+1. **Job `test` (`PHPUnit Tests` – uruchamiany na `push` i `pull_request` dla `main` oraz `develop`):**
+   - Stawia kontener serwisowy `postgres:16` z healthcheckiem `pg_isready`,
+   - Konfiguruje środowisko `PHP 8.4` z rozszerzeniami `pdo_pgsql`, `zip`, `intl`,
+   - Instaluje zależności Composera oraz generuje tymczasową parę kluczy RSA dla `LexikJWTAuthenticationBundle`,
+   - Tworzy bazę testową od zera przez prawdziwe migracje (`doctrine:database:create --env=test --if-not-exists` + `doctrine:migrations:migrate --env=test --no-interaction`) oraz weryfikuje pełną spójność encji z bazą (`doctrine:schema:validate --env=test`),
+   - Buduje zasoby stylów Tailwind CSS v4 (`php bin/console tailwind:build`) i uruchamia pełną suitę `vendor/bin/phpunit`,
+   - Eksportuje specyfikację kontraktu `openapi.json` (`api:openapi:export`) i publikuje ją jako artefakt GitHub Actions (`openapi-spec`).
+2. **Job `build-and-push` (`Build & Push Docker Image` – wyłącznie po udanym `test` na gałęzi `main`):**
+   - Loguje się do GitHub Container Registry (`ghcr.io`) przy użyciu `GITHUB_TOKEN` (`packages: write`),
+   - Buduje etap `prod` i publikuje obraz z tagami `:latest` oraz `:${{ github.sha }}`.
+3. **Job `notify-clients` (`Trigger Mobile CI` – po publikacji obrazu na `main`):**
+   - Wysyła zdarzenie `repository_dispatch` (`event_type: api-updated` z `api_sha`) do repozytorium `Fittracker-mobile` z użyciem Fine-grained PAT (`CROSS_REPO_TOKEN`).
+
+### Pipeline'y Mobile CI (`Fittracker-mobile/.github/workflows/`)
+- **`ci.yml` (`Mobile CI`):** przy każdym `push` i `pull_request` do `main`/`develop` konfiguruje `Node.js 20` z cache `npm`, wykonuje `npm ci`, generuje definicje typów Expo (`npx expo customize tsconfig.json`) i weryfikuje typy (`npx tsc --noEmit`).
+- **`api-sync.yml` (`API Contract Sync`):** nasłuchuje na sygnał `repository_dispatch` (`api-updated`) z backendu oraz umożliwia ręczne wywołanie (`workflow_dispatch`), weryfikując kompatybilność klienta mobilnego po wdrożeniu nowej wersji API.

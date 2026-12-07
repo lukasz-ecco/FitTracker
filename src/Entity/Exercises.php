@@ -5,7 +5,6 @@ namespace App\Entity;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
-use App\Enum\TrainingGoalType;
 use App\Repository\ExercisesRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -14,6 +13,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Entity(repositoryClass: ExercisesRepository::class)]
+#[ORM\Index(name: 'idx_exercises_normalized_name', 
+columns: ['normalized_name'])]
 #[ORM\HasLifecycleCallbacks]
 class Exercises
 {

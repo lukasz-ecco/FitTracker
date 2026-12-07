@@ -48,7 +48,8 @@ jobs:
       - name: Prepare test database
         run: | 
           php bin/console doctrine:database:create --env=test --if-not-exists
-          php bin/console doctrine:schema:create --env=test
+          php bin/console doctrine:migrations:migrate --env=test --no-interaction
+          php bin/console doctrine:schema:validate --env=test
 
       - name: Build Tailwind CSS for tests
         run: php bin/console tailwind:build
@@ -83,7 +84,7 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
+          username: ${{ github.actor }}E
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push Docker image
