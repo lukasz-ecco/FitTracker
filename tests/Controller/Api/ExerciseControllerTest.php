@@ -125,9 +125,10 @@ class ExerciseControllerTest extends WebTestCase
         if (!$goalType) {
             $goalType = new \App\Entity\GoalType();
             $goalType->setName('muscle_gain');
-            $goalType->setLabel('Budowa masy');
+            $goalType->setLabel('Budowa masy mięśniowej');
             $this->em->persist($goalType);
         }
+        $expectedGoalLabel = $goalType->getLabel();
 
         $exercise = new Exercises();
         $exercise->setName('Wyciskanie na ławce prostej');
@@ -169,7 +170,7 @@ class ExerciseControllerTest extends WebTestCase
 
         $this->assertNotEmpty($data['supportedGoals']);
         $this->assertSame('muscle_gain', $data['supportedGoals'][0]['name']);
-        $this->assertSame('Budowa masy', $data['supportedGoals'][0]['label']);
+        $this->assertSame($expectedGoalLabel, $data['supportedGoals'][0]['label']);
     }
 
     public function testGetExerciseShowNotFound(): void
